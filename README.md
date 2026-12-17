@@ -101,7 +101,7 @@ Queries (`targets`, `graph`, `consumers`, `impact`, `orphans`, `compdb`, `plan`,
 
 ## Benchmark
 
-405 measurements · 3 rounds · 12 incorrect outputs · Windows 10, 4 CPUs, GCC 16.2.0 (MinGW-W64). Medians per scenario. Full data in [`bench/`](bench/) (`report.html`, `samples.csv`, `environment.json`).
+405 measurements · 3 rounds · 12 incorrect outputs · Windows 10, 4 CPUs, GCC 16.2.0 (MinGW-W64). Medians per scenario.
 
 ### Correctness
 
@@ -124,7 +124,7 @@ SF Build: `valid=1` on all 405 measurements.
 | 8 | 1224 | **1135** | 1189 | 1675 | 1496 |
 | 100 | 12147 | 12505 | 15941 | 16954 | **12014** |
 | 500 | 86381 | **75827** | 76276 | 78321 | 77262 |
-| 1000 | **124335** | 144859 | 143096 | 127420 | 125717 |
+| 1000 | **124335** | 144859 | 143596 | 127420 | 125717 |
 
 ### Time — no changes (ms)
 
@@ -180,7 +180,7 @@ CMake:     4.4.4
 Make:      GNU Make 4.4.1
 ```
 
-All numbers are medians over 3 rounds. Raw rows and per-round values are in `samples.csv`. The report is generated from that CSV.
+All numbers are medians over 3 rounds.
 
 ---
 
@@ -230,6 +230,22 @@ The header has a section index at the top. The separation is explicit:
 - **Services** — clean, inspection, analysis, plan/build, verify, watch, projects, self-rebuild, CLI.
 
 The core does not establish dependency completeness, filesystem stability, digest soundness, process effects, locking, scheduling, or persistence. Each domain section does, and documents its contract at the point of use.
+
+---
+
+## API surface
+
+`SF_Options` controls the build/investigation route. Fields are grouped by concern:
+
+| Group | Fields | Purpose |
+|---|---|---|
+| Evidence | `bytes`, `nbytes`, `transport_bytes` | Declared byte inputs and cross-session transport |
+| Policy | `local`, `temporal`, `cache` | Per-incidence hypotheses, temporal premises, artifact cache |
+| Scope | `targets`, `ntargets`, `plan` | Demand restriction and read-only plan |
+| Execution | `executor`, `distributed` | Custom executor or SSH worker pool (mutually exclusive) |
+| Provenance | `provenance`, `provenance_user` | Historical evidence visitor (read-only) |
+
+Structural inspection uses dedicated entry points (`sf_inspect_current`, `sf_inspect_impact_bounds`) and is not mixed into `SF_Options`.
 
 ---
 
