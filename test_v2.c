@@ -247,7 +247,7 @@ static void msvc_dependency_json(char *exe) {
 
 static bool test_exists(const char *path) {
     sf_priv_Stat st;
-    return !sf_priv_lstat(path, &st);
+    return sf_priv_probe(path, &st, false) == SF_REUSED;
 }
 static void await_test_file(const char *path) {
     for (int i = 0; i < 500 && !test_exists(path); ++i)
@@ -262,7 +262,11 @@ static int lock_child(bool hold) {
     write_file(hold ? "lock-held" : "lock-acquired", 1);
     if (hold)
         await_test_file("lock-release");
-    assert(!sf_priv_close(fd));
+#ifdef _WIN32
+    assert(!_close(fd));
+#else
+    assert(!close(fd));
+#endif
     return 0;
 }
 static void shared_lock_protocol(char *exe) {
