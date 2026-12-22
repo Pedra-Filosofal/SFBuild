@@ -32,7 +32,7 @@ jobs:
         run: |
           work=$(mktemp -d)
           gcc -std=c11 -O2 -Wall -Wextra -Werror test_v2.c -o "$work/tests"
-          sudo unshare --mount --propagation private sh -eu -c 'umount /proc; exec "$1" --check-exec-without-proc' sh "$work/tests"
+          sudo unshare --mount --propagation private sh -eu -c 'umount -l /proc; exec "$1" --check-exec-without-proc' sh "$work/tests"
 
   msvc:
     runs-on: windows-2025

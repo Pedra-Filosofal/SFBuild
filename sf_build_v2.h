@@ -1126,7 +1126,12 @@ typedef union sfz_Block {
         union sfz_Block *next;
         size_t used, capacity;
     } h;
+#if defined(_MSC_VER) && !defined(__clang__)
+    /* The MSVC C headers do not define max_align_t. */
+    _Alignas(MEMORY_ALLOCATION_ALIGNMENT) unsigned char alignment;
+#else
     max_align_t alignment;
+#endif
 } sfz_Block;
 typedef struct {
     sfz_Block *head;
