@@ -1,0 +1,50 @@
+name: SF Build v2 portability
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  posix:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            compiler: gcc
+          - os: ubuntu-latest
+            compiler: clang
+          - os: macos-latest
+            compiler: clang
+    runs-on: ${{ matrix.os }}
+    env:
+      CC: ${{ matrix.compiler }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test SF Build v2
+        run: sh test_v2.sh
+      - name: Run with ASan and UBSan
+        if: matrix.compiler == 'clang'
+        run: sh test_v2.sh --sanitize
+      - name: Resolve the recipe executable without procfs
+        if: runner.os == 'Linux' && matrix.compiler == 'gcc'
+        run: |
+          work=$(mktemp -d)
+          gcc -std=c11 -O2 -Wall -Wextra -Werror test_v2.c -o "$work/tests"
+          sudo unshare --mount --propagation private sh -eu -c 'umount /proc; exec "$1" --check-exec-without-proc' sh "$work/tests"
+
+  msvc:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the recipe and test cl, link and lib
+        shell: cmd
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64
+          if errorlevel 1 exit /b 1
+          mkdir "%RUNNER_TEMP%\sf-v2-msvc"
+          if errorlevel 1 exit /b 1
+          cl /nologo /std:c11 /utf-8 /D_CRT_SECURE_NO_WARNINGS "/Fo%RUNNER_TEMP%\sf-v2-msvc\tests.obj" "/Fe%RUNNER_TEMP%\sf-v2-msvc\tests.exe" test_v2.c
+          if errorlevel 1 exit /b 1
+          "%RUNNER_TEMP%\sf-v2-msvc\tests.exe" "%RUNNER_TEMP%\sf-v2-msvc" --msvc-only
